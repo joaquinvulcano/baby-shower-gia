@@ -1,26 +1,108 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   1. PALETTE CONFIGURATION (Edit these hex codes to restyle the entire site)
+   ========================================================================== */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Primary protagonist */
+  --palette-blush: #e5ccc0;
+
+  /* Secondary warm tones */
+  --palette-vanilla: #faf4e5;
+  --palette-shell: #dec7b5;
+  --palette-mocha: #b9a292;
+
+  /* Quiet accent (kept subtle: hairlines, dividers, muted tags) */
+  --palette-stone: #e4e5dd;
+
+  /* Readable ink derived from Mocha family for crisp contrast on mobile */
+  --palette-ink: #43342b;
+  --palette-ink-muted: #6e5a4e;
+  --palette-paper-highlight: #fffcf5;
+
+  /* ==========================================================================
+     2. SEMANTIC DESIGN TOKENS (Components consume only these semantic roles)
+     ========================================================================== */
+  --color-primary: var(--palette-blush);
+  --color-primary-strong: var(--palette-shell);
+  --color-accent: var(--palette-mocha);
+  --color-canvas: var(--palette-vanilla);
+  --color-surface: var(--palette-paper-highlight);
+  --color-subtle: var(--palette-stone);
+  --color-ink: var(--palette-ink);
+  --color-ink-muted: var(--palette-ink-muted);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-primary: var(--color-primary);
+  --color-primary-strong: var(--color-primary-strong);
+  --color-accent: var(--color-accent);
+  --color-canvas: var(--color-canvas);
+  --color-surface: var(--color-surface);
+  --color-subtle: var(--color-subtle);
+  --color-ink: var(--color-ink);
+  --color-ink-muted: var(--color-ink-muted);
+
+  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  /* Subtle warm Blush glow + cotton-paper depth */
+  background-image:
+    radial-gradient(circle at 12% 10%, color-mix(in srgb, var(--color-primary) 55%, transparent) 0%, transparent 48%),
+    radial-gradient(circle at 88% 36%, color-mix(in srgb, var(--color-primary-strong) 38%, transparent) 0%, transparent 52%),
+    radial-gradient(circle at 30% 88%, color-mix(in srgb, var(--color-primary) 45%, transparent) 0%, transparent 50%);
+  background-attachment: fixed;
+}
+
+/* Artisanal cotton-paper grain overlay */
+.paper-grain {
+  position: relative;
+}
+
+.paper-grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0.28;
+  background-image: radial-gradient(var(--color-accent) 0.55px, transparent 0.55px);
+  background-size: 18px 18px;
+}
+
+/* Letterpress double hairline frame using quiet Stone + Mocha */
+.letterpress-frame {
+  box-shadow:
+    0 24px 60px -28px color-mix(in srgb, var(--color-ink) 22%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 32%, transparent),
+    inset 0 0 0 7px var(--color-surface),
+    inset 0 0 0 8px var(--color-subtle);
+}
+
+@keyframes gentleReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-reveal {
+  animation: gentleReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-reveal-delayed {
+  animation: gentleReveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
 }

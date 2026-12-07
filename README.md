@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Baby Shower de Gia — Julieta & Joaquín
 
-## Getting Started
+Invitación web interactiva ("Save the Date" vivo + confirmación + cápsula de deseos para Gia) construida con **Next.js (App Router)**, **Tailwind CSS v4** y conexión directa a **Google Sheets**, lista para desplegar en **Netlify**.
 
-First, run the development server:
+## 1. Cambiar la paleta de colores en segundos
+
+Abrí `src/app/globals.css`. Arriba de todo están los 5 colores de la paleta y sus roles semánticos:
+
+- `--palette-blush: #e5ccc0` (Protagonista primario)
+- `--palette-vanilla: #faf4e5` (Fondo papel algodón)
+- `--palette-shell: #dec7b5` (Acento secundario cálido)
+- `--palette-mocha: #b9a292` (Bordes y detalles secundarios)
+- `--palette-stone: #e4e5dd` (Líneas y bordes sutiles en segundo plano)
+
+Al cambiar cualquiera de esos códigos hexadecimales, se actualiza toda la página automáticamente.
+
+## 2. Actualizar fecha exacta, salón o lista de regalos
+
+Abrí `src/config/event.ts`:
+
+- Cuando tengas el día cerrado, completá `schedule.exactDate` (por ejemplo `"Sábado 6 de febrero"`) y `schedule.exactTime` (`"17:00 hs"`).
+- Cuando tengas el lugar, completá `location.venueName`, `location.address` y `location.mapUrl`. La web cambia sola de *"Lugar por confirmar"* al nombre del lugar con botón a Google Maps.
+- Si más adelante querés mostrar alias o ideas de regalos, cambiá `gifts.enabled` a `true`.
+
+## 3. Conectar Google Sheets (gratis y sin base de datos)
+
+1. Creá una hoja nueva en Google Sheets.
+2. En el menú superior entrá a **Extensiones → Apps Script**.
+3. Copiá y pegá el contenido de `scripts/google-sheets-webhook.gs`.
+4. Elegí una clave en `SECRET_TOKEN` (y si querés recibir mail en cada confirmación, poné tu correo en `NOTIFY_EMAIL`).
+5. Tocá **Implementar → Nueva implementación → Aplicación web**:
+   - *Ejecutar como*: **Yo**
+   - *Quién tiene acceso*: **Cualquier persona**
+6. Copiá la URL final (termina en `/exec`) y cargala como variable de entorno en Netlify (o en `.env.local` para probar local):
+   - `SHEETS_WEBHOOK_URL=https://script.google.com/macros/s/.../exec`
+   - `SHEETS_WEBHOOK_SECRET=tu_misma_clave`
+
+## Comandos
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev    # Servidor local en http://localhost:3000
+npm test       # Corre la suite de tests con Vitest
+npm run build  # Build de producción
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
