@@ -100,19 +100,21 @@ export function InvitationExperience({
         {/* Tucked-in invitation enclosure card linking to anonymous /regalos page */}
         {config.gifts.pageEnabled ? (
           <section
-            aria-label="Lista de regalos anónima"
+            aria-label="Lista de regalos sugeridos"
             className="mx-auto mt-10 flex w-full max-w-4xl flex-col items-center justify-between gap-5 rounded-3xl border border-subtle bg-surface/90 p-7 text-center shadow-[0_18px_40px_-30px_rgba(67,52,43,0.18)] sm:flex-row sm:p-9 sm:text-left"
           >
             <div>
               <span className="text-xs font-medium uppercase tracking-[0.22em] text-ink-muted">
-                Lista anónima · Sin nombres
+                Lista de regalos sugeridos
               </span>
               <h2 className="mt-1.5 font-serif text-2xl font-medium text-ink sm:text-3xl">
                 ¿Querías mirar ideas de regalos para {config.babyName}?
               </h2>
               <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-ink-muted">
-                Armamos una pantallita aparte donde podés ver ideas y tachar lo
-                que elijas de forma totalmente anónima para que no se repita.
+                El regalo no es para nada obligatorio: con que vengas a
+                compartir el día con nosotros ya estamos más que contentos. Si
+                igual tenías ganas de regalarle algo a {config.babyName},
+                dejamos esta lista de ideas para que no se repitan los regalos.
               </p>
             </div>
             <Link

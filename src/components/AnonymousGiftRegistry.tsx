@@ -92,9 +92,9 @@ export function AnonymousGiftRegistry({
           <div className="flex flex-col items-center">
             <WaxSealMonogram letter={babyName.charAt(0)} />
 
-            <span className="mt-5 inline-flex items-center gap-2 rounded-full border border-accent/45 bg-primary/70 px-4 py-1 text-xs font-medium text-ink">
+            <span className="mt-5 inline-flex items-center gap-2 rounded-full border border-accent/45 bg-primary/70 px-4 py-1 text-xs font-medium uppercase tracking-[0.16em] text-ink">
               <span className="h-1.5 w-1.5 rounded-full bg-ink" />
-              100% anónimo · Nadie ve quién marcó cada regalo
+              Lista de regalos sugeridos
             </span>
 
             <h1 className="mt-4 font-serif text-4xl font-medium text-ink sm:text-6xl">

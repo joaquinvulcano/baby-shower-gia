@@ -38,6 +38,12 @@ describe("InvitationExperience UI", () => {
       name: /Ver ideas de regalos/i,
     });
     expect(giftsLink).toHaveAttribute("href", "/regalos");
+    expect(
+      screen.getByText(/Lista de regalos sugeridos/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/no es para nada obligatorio/i)
+    ).toBeInTheDocument();
   });
 
   it("enables direct Google Maps link once venue and mapUrl are added to config", () => {

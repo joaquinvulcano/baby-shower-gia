@@ -54,9 +54,9 @@ export const eventConfig: EventConfig = {
   },
   gifts: {
     pageEnabled: true,
-    title: "Ideas de regalos para Gia",
+    title: "Lista de regalos sugeridos",
     subtitle:
-      "Lo que más ilusión nos hace es compartir ese domingo con vos. Si además querías regalarle algo a Gia, armamos esta lista anónima para orientarte y no repetir.",
+      "El regalo no es para nada obligatorio: con que vengas a compartir ese domingo con nosotros ya estamos más que contentos. Si igual querías hacerle un mimo a Gia, podés elegir alguna idea de acá abajo y tacharla para que no se repitan los regalos.",
     alias: "",
     aliasHolder: "Julieta & Joaquín",
   },

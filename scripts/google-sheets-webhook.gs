@@ -8,7 +8,7 @@
  */
 
 const SECRET_TOKEN = "CAMBIAR_POR_TU_CLAVE_SECRETA";
-const NOTIFY_EMAIL = "TU_CORREO@gmail.com"; // Dejalo vacío "" si en algún momento no querés recibir mails
+const NOTIFY_EMAIL = "TU_CORREO@gmail.com"; // Para varios correos separalos con coma: "mail1@gmail.com, mail2@gmail.com"
 
 const STARTER_GIFTS = [
   ["manta-algodon", "Descanso y textiles", "Mantita de algodón o muselina", "Tonos crema, rosita viejo o arena", "Disponible", ""],

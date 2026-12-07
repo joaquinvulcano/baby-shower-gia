@@ -35,7 +35,9 @@ describe("AnonymousGiftRegistry (/regalos screen)", () => {
       />
     );
 
-    expect(screen.getByText(/100% anónimo/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Lista de regalos sugeridos/i)
+    ).toBeInTheDocument();
     expect(
       screen.getByText("Mantita de algodón o muselina")
     ).not.toHaveClass("line-through");
