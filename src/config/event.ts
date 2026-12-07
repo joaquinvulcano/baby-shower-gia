@@ -35,7 +35,7 @@ export const eventConfig: EventConfig = {
   heroTagline: "Te invitamos a celebrar la espera de nuestra beba",
   welcomeLetter: [
     "Falta poquito para conocer a Gia y tenemos muchas ganas de juntarnos un rato con la gente que más queremos antes de que llegue.",
-    "Ya tenemos fecha: nos vemos el domingo 7 de febrero. Todavía estamos definiendo el lugar exacto, así que contanos si podemos contar con vos para calcular cuántos somos y mandarte la ubicación apenas la tengamos.",
+    "Nos vemos el domingo 7 de febrero para compartir una linda tarde juntos. Más abajo podés confirmarnos tu asistencia así te sumamos a la lista.",
   ],
   schedule: {
     tentativeLabel: "Primera semana de febrero",

@@ -20,10 +20,10 @@ const dmSans = DM_Sans({
 
 export const metadata: Metadata = {
   title: `Baby Shower de ${eventConfig.babyName} · ${eventConfig.parents}`,
-  description: `Te invitamos a celebrar la llegada de ${eventConfig.babyName} en la primera semana de febrero. Confirmá tu asistencia para que te avisemos apenas cerremos día y lugar.`,
+  description: `Te invitamos a celebrar la espera de ${eventConfig.babyName} el domingo 7 de febrero. Confirmá tu asistencia en nuestra invitación.`,
   openGraph: {
     title: `Baby Shower de ${eventConfig.babyName}`,
-    description: `${eventConfig.parents} te invitan a celebrar la espera de ${eventConfig.babyName}. Reservate la primera semana de febrero.`,
+    description: `${eventConfig.parents} te invitan a celebrar la espera de ${eventConfig.babyName} el domingo 7 de febrero.`,
     locale: "es_AR",
     type: "website",
   },

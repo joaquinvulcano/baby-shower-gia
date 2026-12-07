@@ -15,6 +15,11 @@ describe("eventConfig & resolveEventDetails", () => {
     expect(resolved.dateHeadline).toBe("Domingo 7 de febrero");
     expect(resolved.isLocationConfirmed).toBe(false);
     expect(resolved.locationHeadline).toContain("confirmar");
+
+    const letterCopy = eventConfig.welcomeLetter.join(" ");
+    expect(letterCopy).toMatch(/domingo 7 de febrero/i);
+    expect(letterCopy).not.toMatch(/Ya tenemos fecha/i);
+    expect(letterCopy).not.toMatch(/definiendo el lugar/i);
   });
 
   it("activates Google Maps quick access as soon as mapUrl is provided", () => {
