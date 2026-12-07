@@ -400,8 +400,7 @@ export function AnonymousGiftRegistry({
           </div>
         )}
 
-        {mode === "preview" && !isLoading ? (
-        ) : null}
+        {mode === "preview" && !isLoading}
 
         <footer className="mt-14 pb-8 text-center">
           <BotanicalSprig className="mx-auto h-7 w-24 text-accent/80" />
