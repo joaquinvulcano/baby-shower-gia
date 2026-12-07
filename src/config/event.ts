@@ -1,9 +1,3 @@
-export interface GiftItem {
-  id: string;
-  label: string;
-  note?: string;
-}
-
 export interface EventConfig {
   babyName: string;
   parents: string;
@@ -23,17 +17,16 @@ export interface EventConfig {
     mapUrl: string | null;
   };
   gifts: {
-    enabled: boolean;
+    pageEnabled: boolean;
     title: string;
-    note: string;
+    subtitle: string;
     alias?: string;
     aliasHolder?: string;
-    wishlist: GiftItem[];
   };
 }
 
 /**
- * Edit this single object whenever you lock in the exact day, venue, or gift list.
+ * Edit this single object whenever you lock in the exact venue, Google Maps URL, or time.
  * Every section of the invitation adapts automatically.
  */
 export const eventConfig: EventConfig = {
@@ -42,30 +35,30 @@ export const eventConfig: EventConfig = {
   heroTagline: "Te invitamos a celebrar la espera de nuestra beba",
   welcomeLetter: [
     "Falta poquito para conocer a Gia y tenemos muchas ganas de juntarnos un rato con la gente que más queremos antes de que llegue.",
-    "Todavía estamos cerrando el día exacto y el lugar, pero queríamos avisarte con tiempo para que te reserves un huequito en la primera semana de febrero y nos vayas contando si podemos contar con vos.",
+    "Ya tenemos fecha: nos vemos el domingo 7 de febrero. Todavía estamos definiendo el lugar exacto, así que contanos si podemos contar con vos para calcular cuántos somos y mandarte la ubicación apenas la tengamos.",
   ],
   schedule: {
     tentativeLabel: "Primera semana de febrero",
     tentativeNote:
-      "Estamos definiendo qué día nos queda más lindo a todos; apenas esté cerrado lo actualizamos acá y te escribimos.",
-    exactDate: null,
+      "Reservate el día para compartir una tarde linda en familia y con amigos.",
+    exactDate: "Domingo 7 de febrero",
     exactTime: null,
   },
   location: {
     pendingHeadline: "Lugar por confirmar",
     pendingNote:
-      "Saber cuántos vamos a ser nos ayuda un montón a elegir el espacio ideal. Dejanos tu WhatsApp al confirmar y te mandamos la ubicación apenas la tengamos.",
+      "Saber cuántos vamos a ser nos ayuda un montón a cerrar el espacio ideal. Dejanos tu WhatsApp al confirmar y además vas a tener el acceso directo a Google Maps acá mismo.",
     venueName: null,
     address: null,
     mapUrl: null,
   },
   gifts: {
-    enabled: false,
-    title: "Si querés hacerle un mimo a Gia",
-    note: "Tu compañía ese día es lo que más ilusión nos hace. Si además tenías ganas de regalarle algo, dejamos algunas ideas y nuestro alias.",
+    pageEnabled: true,
+    title: "Ideas de regalos para Gia",
+    subtitle:
+      "Lo que más ilusión nos hace es compartir ese domingo con vos. Si además querías regalarle algo a Gia, armamos esta lista anónima para orientarte y no repetir.",
     alias: "",
     aliasHolder: "Julieta & Joaquín",
-    wishlist: [],
   },
 };
 
@@ -91,14 +84,14 @@ export function resolveEventDetails(
     isDateConfirmed,
     dateHeadline: config.schedule.exactDate ?? config.schedule.tentativeLabel,
     dateNote: isDateConfirmed
-      ? "Fecha confirmada para encontrarnos."
+      ? "Agendate este domingo para celebrar juntos la llegada de Gia."
       : config.schedule.tentativeNote,
     timeLabel: config.schedule.exactTime,
     isLocationConfirmed,
     locationHeadline:
       config.location.venueName ?? config.location.pendingHeadline,
     locationNote: isLocationConfirmed
-      ? "Te dejamos la dirección para llegar directo."
+      ? "Tocá el botón de abajo para abrir el recorrido directo en Google Maps."
       : config.location.pendingNote,
     addressLabel: config.location.address,
     mapUrl: config.location.mapUrl,

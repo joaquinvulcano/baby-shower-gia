@@ -1,8 +1,9 @@
+import Link from "next/link";
 import {
   resolveEventDetails,
   type EventConfig,
 } from "@/config/event";
-import type { RsvpActionState } from "@/app/actions/rsvp";
+import type { RsvpActionState } from "@/lib/rsvp";
 import {
   BotanicalSprig,
   HairlineDivider,
@@ -10,7 +11,6 @@ import {
 } from "@/components/BotanicalOrnament";
 import { EventDetailsBento } from "@/components/EventDetailsBento";
 import { RsvpForm } from "@/components/RsvpForm";
-import { GiftsCard } from "@/components/GiftsCard";
 
 interface InvitationExperienceProps {
   config: EventConfig;
@@ -64,7 +64,7 @@ export function InvitationExperience({
             ))}
           </div>
 
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
             <a
               href="#confirmar"
               className="inline-flex items-center gap-2.5 rounded-full border border-accent/55 bg-primary px-7 py-3.5 text-xs font-medium uppercase tracking-[0.2em] text-ink shadow-[0_12px_26px_-14px_rgba(67,52,43,0.38)] transition-all hover:-translate-y-0.5 hover:bg-primary-strong"
@@ -72,11 +72,21 @@ export function InvitationExperience({
               Confirmar asistencia
               <span aria-hidden="true">↓</span>
             </a>
+
+            {config.gifts.pageEnabled ? (
+              <Link
+                href="/regalos"
+                className="inline-flex items-center gap-2 rounded-full border border-subtle bg-canvas/80 px-6 py-3.5 text-xs font-medium uppercase tracking-[0.18em] text-ink transition-colors hover:border-accent hover:bg-primary/35"
+              >
+                Ver ideas de regalos
+                <span aria-hidden="true">→</span>
+              </Link>
+            ) : null}
           </div>
         </section>
       </div>
 
-      {/* Asymmetric coordinates bento */}
+      {/* Coordinates bento (Domingo 7 de febrero + Google Maps quick access) */}
       <div className="animate-reveal-delayed">
         <EventDetailsBento details={details} />
 
@@ -87,8 +97,33 @@ export function InvitationExperience({
           submitAction={submitAction}
         />
 
-        {/* Optional Gift Card (hidden until enabled in src/config/event.ts) */}
-        <GiftsCard gifts={config.gifts} />
+        {/* Tucked-in invitation enclosure card linking to anonymous /regalos page */}
+        {config.gifts.pageEnabled ? (
+          <section
+            aria-label="Lista de regalos anónima"
+            className="mx-auto mt-10 flex w-full max-w-4xl flex-col items-center justify-between gap-5 rounded-3xl border border-subtle bg-surface/90 p-7 text-center shadow-[0_18px_40px_-30px_rgba(67,52,43,0.18)] sm:flex-row sm:p-9 sm:text-left"
+          >
+            <div>
+              <span className="text-xs font-medium uppercase tracking-[0.22em] text-ink-muted">
+                Lista anónima · Sin nombres
+              </span>
+              <h2 className="mt-1.5 font-serif text-2xl font-medium text-ink sm:text-3xl">
+                ¿Querías mirar ideas de regalos para {config.babyName}?
+              </h2>
+              <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-ink-muted">
+                Armamos una pantallita aparte donde podés ver ideas y tachar lo
+                que elijas de forma totalmente anónima para que no se repita.
+              </p>
+            </div>
+            <Link
+              href="/regalos"
+              className="inline-flex shrink-0 items-center gap-2 rounded-full border border-accent/60 bg-primary px-6 py-3 text-xs font-medium uppercase tracking-[0.16em] text-ink transition-colors hover:bg-primary-strong"
+            >
+              Abrir lista de regalos
+              <span aria-hidden="true">→</span>
+            </Link>
+          </section>
+        ) : null}
       </div>
 
       {/* Intimate stationery footer */}
@@ -98,7 +133,7 @@ export function InvitationExperience({
           Con amor, {config.parents} &amp; {config.babyName}
         </p>
         <p className="mt-1 text-xs uppercase tracking-[0.22em] text-ink-muted">
-          Febrero · Te esperamos
+          Domingo 7 de febrero · Te esperamos
         </p>
       </footer>
     </main>

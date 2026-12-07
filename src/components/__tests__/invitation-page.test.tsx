@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { InvitationExperience } from "@/components/InvitationExperience";
 import { eventConfig, type EventConfig } from "@/config/event";
-import type { RsvpActionState } from "@/app/actions/rsvp";
+import type { RsvpActionState } from "@/lib/rsvp";
 
 describe("InvitationExperience UI", () => {
   const mockSubmitAction = vi.fn(
@@ -16,7 +16,7 @@ describe("InvitationExperience UI", () => {
     })
   );
 
-  it("renders Gia, Julieta & Joaquín, tentative February date, and pending venue without gift card by default", () => {
+  it("renders Domingo 7 de febrero, staged Google Maps quick-access box, and link to /regalos", () => {
     render(
       <InvitationExperience
         config={eventConfig}
@@ -30,21 +30,21 @@ describe("InvitationExperience UI", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: /Gia/i })
     ).toBeInTheDocument();
-    expect(
-      screen.getAllByText(/Primera semana de febrero/i).length
-    ).toBeGreaterThan(0);
+    expect(screen.getByText("Domingo 7 de febrero")).toBeInTheDocument();
+    expect(screen.getAllByText(/Google Maps/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Lugar por confirmar/i)).toBeInTheDocument();
-    expect(
-      screen.queryByText(/Si querés hacerle un mimo a Gia/i)
-    ).not.toBeInTheDocument();
+
+    const giftsLink = screen.getByRole("link", {
+      name: /Ver ideas de regalos/i,
+    });
+    expect(giftsLink).toHaveAttribute("href", "/regalos");
   });
 
-  it("displays confirmed date, venue, map link, and gift card when enabled in config", () => {
+  it("enables direct Google Maps link once venue and mapUrl are added to config", () => {
     const updatedConfig: EventConfig = {
       ...eventConfig,
       schedule: {
         ...eventConfig.schedule,
-        exactDate: "Domingo 7 de febrero",
         exactTime: "16:30 hs",
       },
       location: {
@@ -52,11 +52,6 @@ describe("InvitationExperience UI", () => {
         venueName: "Casa Botánica",
         address: "Gorriti 4800, Palermo",
         mapUrl: "https://maps.google.com/?q=Gorriti+4800",
-      },
-      gifts: {
-        ...eventConfig.gifts,
-        enabled: true,
-        alias: "gia.bebe.mp",
       },
     };
 
@@ -67,16 +62,11 @@ describe("InvitationExperience UI", () => {
       />
     );
 
-    expect(screen.getByText("Domingo 7 de febrero")).toBeInTheDocument();
     expect(screen.getByText(/16:30 hs/i)).toBeInTheDocument();
     expect(screen.getByText("Casa Botánica")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /Ver ubicación en el mapa/i })
+      screen.getByRole("link", { name: /Abrir en Maps/i })
     ).toHaveAttribute("href", "https://maps.google.com/?q=Gorriti+4800");
-    expect(
-      screen.getByText(/Si querés hacerle un mimo a Gia/i)
-    ).toBeInTheDocument();
-    expect(screen.getByText("gia.bebe.mp")).toBeInTheDocument();
   });
 
   it("allows a guest to adjust companion count, leave a note for Gia, and submit RSVP", async () => {

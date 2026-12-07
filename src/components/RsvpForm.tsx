@@ -40,8 +40,8 @@ export function RsvpForm({ babyName, parents, submitAction }: RsvpFormProps) {
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink/90">
             {state.attendance === "tentative"
-              ? `Ya te anotamos en la lista de ${parents} para avisarte apenas cerremos el día exacto y el lugar, así ves si podés sumarte.`
-              : `Qué alegría saber que vas a estar. Apenas tengamos el día exacto de febrero y el salón cerrados, te escribimos directo a tu WhatsApp con la ubicación.`}
+              ? `Ya te anotamos en la lista de ${parents} para avisarte apenas cerremos el salón del domingo 7 de febrero, así ves si podés sumarte.`
+              : `Qué alegría saber que vas a estar este domingo 7 de febrero. Apenas tengamos el lugar cerrado, te escribimos directo a tu WhatsApp con la ubicación de Google Maps.`}
           </p>
 
           {state.hasMessageForGia ? (
@@ -97,8 +97,8 @@ export function RsvpForm({ babyName, parents, submitAction }: RsvpFormProps) {
               ¿Contamos con vos?
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              Aunque todavía no esté el día exacto, tu respuesta nos ayuda a
-              calcular cuántos vamos a ser y reservarte lugar.
+              Confirmando ahora nos ayudás un montón a calcular cuántos vamos a
+              ser este domingo 7 de febrero y elegir el lugar ideal.
             </p>
 
             {/* Honeypot anti-spam */}
@@ -164,7 +164,7 @@ export function RsvpForm({ babyName, parents, submitAction }: RsvpFormProps) {
                         Sí, ahí voy a estar
                       </strong>
                       <span className="text-xs text-ink-muted">
-                        Me guardo la primera semana de febrero
+                        Me agendo el domingo 7 de febrero
                       </span>
                     </span>
                   </label>
@@ -186,10 +186,10 @@ export function RsvpForm({ babyName, parents, submitAction }: RsvpFormProps) {
                     />
                     <span>
                       <strong className="block font-medium text-ink">
-                        Depende del día
+                        Todavía no sé seguro
                       </strong>
                       <span className="text-xs text-ink-muted">
-                        Avísenme apenas tengan la fecha exacta
+                        Avísenme cuando cierren horario y lugar
                       </span>
                     </span>
                   </label>

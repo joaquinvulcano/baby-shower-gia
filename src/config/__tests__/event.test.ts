@@ -6,41 +6,32 @@ import {
 } from "@/config/event";
 
 describe("eventConfig & resolveEventDetails", () => {
-  it("exposes Gia and Julieta & Joaquín in Save the Date mode by default", () => {
+  it("exposes Gia, Julieta & Joaquín, and confirmed date Domingo 7 de febrero by default", () => {
     expect(eventConfig.babyName).toBe("Gia");
     expect(eventConfig.parents).toBe("Julieta & Joaquín");
 
     const resolved = resolveEventDetails(eventConfig);
-    expect(resolved.isDateConfirmed).toBe(false);
-    expect(resolved.dateHeadline).toBe("Primera semana de febrero");
+    expect(resolved.isDateConfirmed).toBe(true);
+    expect(resolved.dateHeadline).toBe("Domingo 7 de febrero");
     expect(resolved.isLocationConfirmed).toBe(false);
     expect(resolved.locationHeadline).toContain("confirmar");
-    expect(eventConfig.gifts.enabled).toBe(false);
   });
 
-  it("switches automatically to confirmed mode once exactDate and venueName are set", () => {
-    const confirmedConfig: EventConfig = {
+  it("activates Google Maps quick access as soon as mapUrl is provided", () => {
+    const withMapOnly: EventConfig = {
       ...eventConfig,
-      schedule: {
-        ...eventConfig.schedule,
-        exactDate: "Sábado 6 de febrero",
-        exactTime: "17:00 hs",
-      },
       location: {
         ...eventConfig.location,
-        venueName: "Jardín Los Olivos",
+        venueName: "Salón Botánico",
         address: "Av. Libertador 1234",
-        mapUrl: "https://maps.google.com/?q=Jardin+Los+Olivos",
+        mapUrl: "https://maps.google.com/?q=Salon+Botanico",
       },
     };
 
-    const resolved = resolveEventDetails(confirmedConfig);
-    expect(resolved.isDateConfirmed).toBe(true);
-    expect(resolved.dateHeadline).toBe("Sábado 6 de febrero");
-    expect(resolved.timeLabel).toBe("17:00 hs");
+    const resolved = resolveEventDetails(withMapOnly);
     expect(resolved.isLocationConfirmed).toBe(true);
-    expect(resolved.locationHeadline).toBe("Jardín Los Olivos");
+    expect(resolved.locationHeadline).toBe("Salón Botánico");
     expect(resolved.addressLabel).toBe("Av. Libertador 1234");
-    expect(resolved.mapUrl).toBe("https://maps.google.com/?q=Jardin+Los+Olivos");
+    expect(resolved.mapUrl).toBe("https://maps.google.com/?q=Salon+Botanico");
   });
 });
