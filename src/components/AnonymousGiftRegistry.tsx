@@ -401,10 +401,6 @@ export function AnonymousGiftRegistry({
         )}
 
         {mode === "preview" && !isLoading ? (
-          <p className="mt-6 text-center text-xs text-ink-muted">
-            Modo vista previa local activo · Conectá WORKER_API_URL para
-            sincronizar en vivo con Cloudflare D1.
-          </p>
         ) : null}
 
         <footer className="mt-14 pb-8 text-center">
