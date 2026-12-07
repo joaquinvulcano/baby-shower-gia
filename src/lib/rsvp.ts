@@ -19,7 +19,7 @@ export const rsvpSchema = z.object({
     .trim()
     .refine((val) => val.replace(/\D/g, "").length >= 8, {
       message:
-        "Dejanos un número de WhatsApp válido así te mandamos día y ubicación apenas estén.",
+        "Dejanos un número de WhatsApp válido así te mandamos la ubicación apenas esté.",
     }),
   dietaryNotes: z
     .string()
@@ -49,7 +49,7 @@ export type ParseRsvpResult =
 
 export interface RsvpActionState {
   status: "idle" | "success" | "error";
-  mode?: "sheets" | "preview";
+  mode?: "d1" | "preview";
   guestFirstName?: string;
   hasMessageForGia?: boolean;
   attendance?: "yes" | "tentative";
@@ -96,57 +96,57 @@ export function parseRsvpInput(raw: unknown): ParseRsvpResult {
   };
 }
 
-export interface WebhookRuntimeOptions {
-  webhookUrl?: string;
-  webhookSecret?: string;
+export interface WorkerRuntimeOptions {
+  workerUrl?: string;
+  workerSecret?: string;
   isProduction?: boolean;
   fetchImpl?: typeof fetch;
 }
 
 export type SendRsvpOutcome =
-  | { ok: true; mode: "sheets" | "preview" }
+  | { ok: true; mode: "d1" | "preview" }
   | { ok: false; error: string };
 
 export async function sendRsvpPayload(
   data: ValidatedRsvp,
-  options: WebhookRuntimeOptions = {}
+  options: WorkerRuntimeOptions = {}
 ): Promise<SendRsvpOutcome> {
-  const webhookUrl = (
-    options.webhookUrl ??
-    process.env.SHEETS_WEBHOOK_URL ??
+  const workerUrl = (
+    options.workerUrl ??
+    process.env.WORKER_API_URL ??
     ""
-  ).trim();
-  const webhookSecret = (
-    options.webhookSecret ??
-    process.env.SHEETS_WEBHOOK_SECRET ??
+  )
+    .trim()
+    .replace(/\/+$/, "");
+  const workerSecret = (
+    options.workerSecret ??
+    process.env.WORKER_API_SECRET ??
     ""
   ).trim();
   const isProduction =
     options.isProduction ?? process.env.NODE_ENV === "production";
   const fetchFn = options.fetchImpl ?? fetch;
 
-  if (!webhookUrl) {
+  if (!workerUrl) {
     if (!isProduction) {
       return { ok: true, mode: "preview" };
     }
     return {
       ok: false,
       error:
-        "Todavía falta conectar la planilla de confirmaciones. Intentá de nuevo en un ratito o avisale a Juli y Joaco.",
+        "Todavía falta conectar la base de confirmaciones. Intentá de nuevo en un ratito o avisale a Juli y Joaco.",
     };
   }
 
   try {
-    const response = await fetchFn(webhookUrl, {
+    const response = await fetchFn(`${workerUrl}/rsvps`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        "X-Api-Secret": workerSecret,
       },
-      redirect: "follow",
-      body: JSON.stringify({
-        secret: webhookSecret,
-        ...data,
-      }),
+      signal: AbortSignal.timeout(6000),
+      body: JSON.stringify(data),
     });
 
     if (!response.ok) {
@@ -157,26 +157,7 @@ export async function sendRsvpPayload(
       };
     }
 
-    const rawText = await response.text();
-    if (rawText) {
-      try {
-        const parsedJson = JSON.parse(rawText) as {
-          ok?: boolean;
-          error?: string;
-        };
-        if (parsedJson.ok === false) {
-          return {
-            ok: false,
-            error:
-              "Hubo un problema al registrar los datos en la planilla. Avisanos por WhatsApp así te anotamos.",
-          };
-        }
-      } catch {
-        // Apps Script HTML redirects occasionally return non-JSON bodies on 200; treat HTTP 200 without ok:false as delivered
-      }
-    }
-
-    return { ok: true, mode: "sheets" };
+    return { ok: true, mode: "d1" };
   } catch {
     return {
       ok: false,

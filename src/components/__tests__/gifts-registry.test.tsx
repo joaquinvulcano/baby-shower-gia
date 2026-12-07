@@ -35,7 +35,7 @@ describe("AnonymousGiftRegistry (/regalos screen with multi-slot quotas)", () =>
   ];
 
   it("renders suggested gifts badge, available quota counter, and crosses out completed items", () => {
-    const mockAdjust = vi.fn().mockResolvedValue({ ok: true, mode: "sheets" });
+    const mockAdjust = vi.fn().mockResolvedValue({ ok: true, mode: "d1" });
 
     render(
       <AnonymousGiftRegistry
@@ -43,7 +43,7 @@ describe("AnonymousGiftRegistry (/regalos screen with multi-slot quotas)", () =>
         parents="Julieta & Joaquín"
         subtitle="Lista de regalos sugeridos"
         initialItems={sampleItems}
-        initialMode="sheets"
+        initialMode="d1"
         onAdjustGift={mockAdjust}
       />
     );
@@ -62,7 +62,7 @@ describe("AnonymousGiftRegistry (/regalos screen with multi-slot quotas)", () =>
     const user = userEvent.setup();
     const mockAdjust = vi
       .fn()
-      .mockResolvedValue({ ok: true, mode: "sheets", claimedCount: 5, maxQuantity: 5 });
+      .mockResolvedValue({ ok: true, mode: "d1", claimedCount: 5, maxQuantity: 5 });
 
     render(
       <AnonymousGiftRegistry
@@ -70,7 +70,7 @@ describe("AnonymousGiftRegistry (/regalos screen with multi-slot quotas)", () =>
         parents="Julieta & Joaquín"
         subtitle="Lista de regalos sugeridos"
         initialItems={sampleItems}
-        initialMode="sheets"
+        initialMode="d1"
         onAdjustGift={mockAdjust}
       />
     );
@@ -92,7 +92,7 @@ describe("AnonymousGiftRegistry (/regalos screen with multi-slot quotas)", () =>
     });
     mockAdjust.mockResolvedValueOnce({
       ok: true,
-      mode: "sheets",
+      mode: "d1",
       claimedCount: 4,
       maxQuantity: 5,
     });

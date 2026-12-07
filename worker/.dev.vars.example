@@ -1,0 +1,4 @@
+API_SECRET=replace-with-api-secret
+ADMIN_PIN=replace-with-admin-pin
+EMAIL_WEBHOOK_URL=
+EMAIL_WEBHOOK_SECRET=

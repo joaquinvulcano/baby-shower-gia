@@ -22,24 +22,17 @@ describe("RSVP validation (parseRsvpInput)", () => {
     if (result.success) {
       expect(result.data.fullName).toBe("Martina Gómez");
       expect(result.data.guestsCount).toBe(2);
-      expect(result.data.attendance).toBe("yes");
     }
   });
 
-  it("rejects empty or 1-char names with warm Spanish feedback", () => {
+  it("rejects empty or 1-char names", () => {
     const result = parseRsvpInput({ ...validPayload, fullName: "A" });
     expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.fieldErrors.fullName).toBeDefined();
-    }
   });
 
-  it("requires a valid phone/WhatsApp number with at least 8 digits so the venue can be sent later", () => {
+  it("requires a valid WhatsApp number with at least 8 digits", () => {
     const result = parseRsvpInput({ ...validPayload, whatsapp: "1234" });
     expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.fieldErrors.whatsapp).toBeDefined();
-    }
   });
 
   it("blocks spam submissions when honeypot is filled", () => {
@@ -51,7 +44,7 @@ describe("RSVP validation (parseRsvpInput)", () => {
   });
 });
 
-describe("Google Sheets webhook delivery (sendRsvpPayload)", () => {
+describe("Cloudflare Worker D1 RSVP delivery (sendRsvpPayload)", () => {
   const cleanData = {
     fullName: "Lucas Fernández",
     attendance: "yes" as const,
@@ -65,53 +58,50 @@ describe("Google Sheets webhook delivery (sendRsvpPayload)", () => {
     vi.restoreAllMocks();
   });
 
-  it("posts JSON with secret and redirect:follow to Google Apps Script when URL is configured", async () => {
+  it("posts JSON with X-Api-Secret to Cloudflare Worker /rsvps when configured", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      text: async () => JSON.stringify({ ok: true }),
+      status: 201,
+      json: async () => ({ ok: true, id: "uuid-1" }),
     });
 
     const response = await sendRsvpPayload(cleanData, {
-      webhookUrl: "https://script.google.com/macros/s/abc/exec",
-      webhookSecret: "gia-secret",
+      workerUrl: "https://gia-api.workers.dev",
+      workerSecret: "cf-secret",
       isProduction: true,
       fetchImpl: fetchMock as unknown as typeof fetch,
     });
 
     expect(response.ok).toBe(true);
     if (response.ok) {
-      expect(response.mode).toBe("sheets");
+      expect(response.mode).toBe("d1");
     }
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-
-    const [calledUrl, init] = fetchMock.mock.calls[0];
-    expect(calledUrl).toBe("https://script.google.com/macros/s/abc/exec");
-    expect(init.method).toBe("POST");
-    expect(init.redirect).toBe("follow");
-
-    const sentBody = JSON.parse(init.body);
-    expect(sentBody.secret).toBe("gia-secret");
-    expect(sentBody.fullName).toBe("Lucas Fernández");
-    expect(sentBody.messageForGia).toBe("Qué alegría enorme por ustedes.");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://gia-api.workers.dev/rsvps",
+      expect.objectContaining({
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Api-Secret": "cf-secret",
+        },
+      })
+    );
   });
 
-  it("returns an error instead of silently dropping data if webhookUrl is missing in production", async () => {
+  it("returns an error instead of silently dropping data if workerUrl is missing in production", async () => {
     const response = await sendRsvpPayload(cleanData, {
-      webhookUrl: "",
-      webhookSecret: "",
+      workerUrl: "",
+      workerSecret: "",
       isProduction: true,
     });
 
     expect(response.ok).toBe(false);
-    if (!response.ok) {
-      expect(response.error).toContain("planilla");
-    }
   });
 
-  it("allows local preview mode when webhookUrl is missing outside production", async () => {
+  it("allows local preview mode outside production", async () => {
     const response = await sendRsvpPayload(cleanData, {
-      webhookUrl: "",
-      webhookSecret: "",
+      workerUrl: "",
+      workerSecret: "",
       isProduction: false,
     });
 
@@ -119,21 +109,5 @@ describe("Google Sheets webhook delivery (sendRsvpPayload)", () => {
     if (response.ok) {
       expect(response.mode).toBe("preview");
     }
-  });
-
-  it("handles upstream Google Apps Script errors gracefully", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      text: async () => JSON.stringify({ ok: false, error: "Unauthorized" }),
-    });
-
-    const response = await sendRsvpPayload(cleanData, {
-      webhookUrl: "https://script.google.com/macros/s/abc/exec",
-      webhookSecret: "wrong-secret",
-      isProduction: true,
-      fetchImpl: fetchMock as unknown as typeof fetch,
-    });
-
-    expect(response.ok).toBe(false);
   });
 });

@@ -12,7 +12,7 @@ describe("InvitationExperience UI", () => {
       formData: FormData,
     ): Promise<RsvpActionState> => ({
       status: "success",
-      mode: "sheets",
+      mode: "d1",
       guestFirstName: String(formData.get("fullName") ?? "").split(" ")[0],
       hasMessageForGia: Boolean(formData.get("messageForGia")),
       attendance: "yes",

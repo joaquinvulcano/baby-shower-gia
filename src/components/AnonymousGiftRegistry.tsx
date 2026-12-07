@@ -17,7 +17,7 @@ interface AnonymousGiftRegistryProps {
   alias?: string;
   aliasHolder?: string;
   initialItems?: GiftRegistryItem[];
-  initialMode?: "sheets" | "preview";
+  initialMode?: "d1" | "preview";
   onAdjustGift?: (
     giftId: string,
     delta: 1 | -1
@@ -45,11 +45,11 @@ export function AnonymousGiftRegistry({
   alias,
   aliasHolder,
   initialItems,
-  initialMode = "sheets",
+  initialMode = "d1",
   onAdjustGift = defaultAdjustGiftViaApi,
 }: AnonymousGiftRegistryProps) {
   const [items, setItems] = useState<GiftRegistryItem[]>(initialItems ?? []);
-  const [mode, setMode] = useState<"sheets" | "preview">(initialMode);
+  const [mode, setMode] = useState<"d1" | "preview">(initialMode);
   const [isLoading, setIsLoading] = useState<boolean>(!initialItems);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -74,7 +74,7 @@ export function AnonymousGiftRegistry({
         if (!res.ok) throw new Error("HTTP error");
         return (await res.json()) as {
           ok?: boolean;
-          mode?: "sheets" | "preview";
+          mode?: "d1" | "preview";
           items?: GiftRegistryItem[];
         };
       })
@@ -402,8 +402,8 @@ export function AnonymousGiftRegistry({
 
         {mode === "preview" && !isLoading ? (
           <p className="mt-6 text-center text-xs text-ink-muted">
-            Modo vista previa local activo · Conectá SHEETS_WEBHOOK_URL para
-            sincronizar en vivo con Google Sheets.
+            Modo vista previa local activo · Conectá WORKER_API_URL para
+            sincronizar en vivo con Cloudflare D1.
           </p>
         ) : null}
 

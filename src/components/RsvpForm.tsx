@@ -56,8 +56,8 @@ export function RsvpForm({
 
           {state.mode === "preview" ? (
             <p className='mt-4 text-xs text-ink-muted'>
-              Modo vista previa local activo (conectá SHEETS_WEBHOOK_URL para
-              escribir directo en Google Sheets).
+              Modo vista previa local activo (conectá WORKER_API_URL para
+              guardar directo en Cloudflare D1).
             </p>
           ) : null}
 

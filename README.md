@@ -1,24 +1,50 @@
 # Baby Shower de Gia — Julieta & Joaquín
 
-Invitación web interactiva para el **Domingo 7 de febrero** (confirmación de asistencia hasta el **domingo 24 de enero** + acceso rápido a Google Maps + álbum de ecografías/videos + cápsula de deseos para Gia + pantalla `/regalos` con cupos múltiples y caché rápida).
+Invitación web interactiva para el **Domingo 7 de febrero** (confirmación de asistencia hasta el **domingo 24 de enero** + acceso rápido a Google Maps + álbum de ecografías/videos + cápsula de deseos para Gia + lista `/regalos` con cupos múltiples + panel privado `/admin`).
 
-## 1. Cambiar la paleta de colores en segundos
+## Arquitectura
 
-Abrí `src/app/globals.css` (líneas 6 a 31). Al cambiar cualquiera de los 5 códigos hexadecimales (`Blush`, `Vanilla`, `Shell`, `Mocha`, `Stone`) se actualiza toda la web.
+- **Frontend y BFF**: Next.js (App Router) + Tailwind CSS v4 en **Netlify**.
+- **Backend y Base de Datos**: **Cloudflare Workers + Cloudflare D1 (SQLite)** en `worker/` para respuestas instantáneas, reservas atómicas sin conflictos de concurrencia y persistencia permanente.
+- **Avisos por mail (opcional)**: el Worker dispara en segundo plano (`ctx.waitUntil`) el webhook de correo configurado en `EMAIL_WEBHOOK_URL`.
 
-## 2. Subir fotos de las ecografías o un videíto de la panza
+## 1. Variables de entorno en Netlify
 
-1. Copiá tus imágenes (`.jpg`, `.png`, `.webp`) o videos cortos (`.mp4`, `.mov`) adentro de `public/galeria/`.
-2. Abrí `src/config/event.ts` y agregalos en `gallery.items` (ya tenés ejemplos comentados ahí mismo). La sección **"Pequeños adelantos de Gia"** aparece sola apenas tenga al menos un archivo.
+Configurá estas dos variables en **Netlify → Site configuration → Environment variables** (con los valores de `.env.local`):
 
-## 3. Regalos únicos vs. regalos con cupo (ej: Pañales)
+- `WORKER_API_URL=https://gia-baby-shower-api.joacovulcano.workers.dev`
+- `WORKER_API_SECRET=<misma clave que API_SECRET en Cloudflare>`
 
-En la pestaña **`Regalos`** de Google Sheets tenés dos columnas nuevas:
-- **Columna G (`Cupo máximo`)**: poné `1` para regalos únicos (se tachan apenas alguien lo elige) o por ejemplo `5` para pañales (muestra *"Quedan X de 5"* y permite que hasta 5 personas distintas sumen uno antes de tacharse).
-- **Columna H (`Cantidad elegida`)**: arranca en `0` y sube/baja automáticamente de forma anónima desde la web.
+## 2. Panel privado `/admin`
 
-Si ya tenías creada la pestaña `Regalos`, pegá el nuevo `scripts/google-sheets-webhook.gs` en **Extensiones → Apps Script** (respetando tu `SECRET_TOKEN` y `NOTIFY_EMAIL`), ejecutá una vez la función **`actualizarColumnasDeCuposEnRegalos`** y publicá una **Nueva versión** en **Implementar → Administrar implementaciones → Editar (lápiz)**.
+Entrá a `/admin` con tu PIN (`ADMIN_PIN`, por defecto `0702`) para:
+- Ver invitados confirmados, en duda, restricciones alimentarias, mensajes para Gia y botón directo a WhatsApp.
+- Descargar la lista completa en Excel (CSV).
+- Agregar, editar o borrar regalos y modificar cupos máximos (por ejemplo `5` para pañales) en tiempo real.
 
-## 4. Cargar la ubicación de Google Maps y horario cuando los tengan
+Para cambiar el PIN en producción:
+```powershell
+cd worker
+npx wrangler secret put ADMIN_PIN
+```
 
-En `src/config/event.ts` completá `schedule.exactTime`, `location.venueName`, `location.address` y `location.mapUrl`. El botón **Abrir en Maps →** se activa automáticamente.
+## 3. Cambiar paleta, fecha, lugar o fotos
+
+- **Paleta de colores**: editá las 5 variables en `src/app/globals.css` (líneas 6 a 31).
+- **Horario, salón y mapa**: completá `schedule.exactTime`, `location.venueName`, `location.address` y `location.mapUrl` en `src/config/event.ts`.
+- **Fotos o videos de la panza**: guardalos en `public/galeria/` y agregalos en `gallery.items` dentro de `src/config/event.ts`.
+
+## Comandos
+
+```powershell
+# Frontend (raíz)
+npm test
+npm run lint
+npm run build
+
+# Backend Worker + D1 (carpeta worker/)
+npm test
+npm run typecheck
+npm run db:migrate:remote
+npx wrangler deploy
+```
