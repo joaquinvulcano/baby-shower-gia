@@ -129,7 +129,7 @@ export function RsvpForm({ babyName, parents, submitAction }: RsvpFormProps) {
                   required
                   defaultValue={state.submittedValues?.fullName ?? ""}
                   placeholder="Ej: Sofía Pereyra"
-                  className="mt-2 w-full rounded-2xl border border-subtle bg-canvas/65 px-4 py-3 text-sm text-ink placeholder:text-ink-muted/55 focus:border-accent focus:bg-surface focus:outline-none"
+                  className="mt-2 h-12 w-full rounded-2xl border border-subtle bg-canvas/65 px-4 text-sm text-ink placeholder:text-ink-muted/55 focus:border-accent focus:bg-surface focus:outline-none"
                 />
                 {state.fieldErrors?.fullName ? (
                   <p role="alert" className="mt-1.5 text-xs font-medium text-ink">
@@ -197,7 +197,7 @@ export function RsvpForm({ babyName, parents, submitAction }: RsvpFormProps) {
               </fieldset>
 
               {/* Guests count + WhatsApp */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-start">
                 <div className="sm:col-span-5">
                   <label
                     htmlFor="guestsCountDisplay"
@@ -206,14 +206,14 @@ export function RsvpForm({ babyName, parents, submitAction }: RsvpFormProps) {
                     Cuántos vienen
                   </label>
                   <input type="hidden" name="guestsCount" value={guestsCount} />
-                  <div className="mt-2 flex items-center justify-between rounded-2xl border border-subtle bg-canvas/65 px-3 py-2">
+                  <div className="mt-2 flex h-12 items-center justify-between rounded-2xl border border-subtle bg-canvas/65 px-3">
                     <button
                       type="button"
                       aria-label="Restar acompañante"
                       onClick={() =>
                         setGuestsCount((prev) => Math.max(1, prev - 1))
                       }
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-subtle bg-surface text-base font-medium text-ink transition-colors hover:bg-primary/60"
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-subtle bg-surface text-base font-medium text-ink transition-colors hover:bg-primary/60"
                     >
                       −
                     </button>
@@ -230,7 +230,7 @@ export function RsvpForm({ babyName, parents, submitAction }: RsvpFormProps) {
                       onClick={() =>
                         setGuestsCount((prev) => Math.min(10, prev + 1))
                       }
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-subtle bg-surface text-base font-medium text-ink transition-colors hover:bg-primary/60"
+                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-subtle bg-surface text-base font-medium text-ink transition-colors hover:bg-primary/60"
                     >
                       +
                     </button>
@@ -242,7 +242,7 @@ export function RsvpForm({ babyName, parents, submitAction }: RsvpFormProps) {
                     htmlFor="whatsapp"
                     className="block text-xs font-medium uppercase tracking-[0.16em] text-ink-muted"
                   >
-                    Tu WhatsApp (para mandarte el lugar)
+                    Tu WhatsApp
                   </label>
                   <input
                     id="whatsapp"
@@ -250,8 +250,8 @@ export function RsvpForm({ babyName, parents, submitAction }: RsvpFormProps) {
                     type="tel"
                     required
                     defaultValue={state.submittedValues?.whatsapp ?? ""}
-                    placeholder="Ej: 11 5544 3322"
-                    className="mt-2 w-full rounded-2xl border border-subtle bg-canvas/65 px-4 py-3 text-sm text-ink placeholder:text-ink-muted/55 focus:border-accent focus:bg-surface focus:outline-none"
+                    placeholder="Ej: 11 5544 3322 (para pasarte el lugar)"
+                    className="mt-2 h-12 w-full rounded-2xl border border-subtle bg-canvas/65 px-4 text-sm text-ink placeholder:text-ink-muted/55 focus:border-accent focus:bg-surface focus:outline-none"
                   />
                   {state.fieldErrors?.whatsapp ? (
                     <p
@@ -281,7 +281,7 @@ export function RsvpForm({ babyName, parents, submitAction }: RsvpFormProps) {
                   type="text"
                   defaultValue={state.submittedValues?.dietaryNotes ?? ""}
                   placeholder="Ej: vegetariana, celíaco, sin lactosa..."
-                  className="mt-2 w-full rounded-2xl border border-subtle bg-canvas/65 px-4 py-3 text-sm text-ink placeholder:text-ink-muted/55 focus:border-accent focus:bg-surface focus:outline-none"
+                  className="mt-2 h-12 w-full rounded-2xl border border-subtle bg-canvas/65 px-4 text-sm text-ink placeholder:text-ink-muted/55 focus:border-accent focus:bg-surface focus:outline-none"
                 />
               </div>
             </div>

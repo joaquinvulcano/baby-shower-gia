@@ -92,10 +92,9 @@ describe("InvitationExperience UI", () => {
     await user.click(
       screen.getByRole("button", { name: /Sumar acompañante/i })
     );
-    await user.type(
-      screen.getByLabelText(/Tu WhatsApp/i),
-      "11 6789 4321"
-    );
+    const whatsappInput = screen.getByLabelText(/^Tu WhatsApp$/i);
+    expect(whatsappInput).toHaveClass("h-12");
+    await user.type(whatsappInput, "11 6789 4321");
     await user.type(
       screen.getByLabelText(/Unas palabras para Gia/i),
       "Te esperamos con todo el amor del mundo, chiquita."
