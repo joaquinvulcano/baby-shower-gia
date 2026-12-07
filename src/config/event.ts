@@ -79,18 +79,18 @@ export const eventConfig: EventConfig = {
      * y descomentalos o sumalos acá abajo:
      */
     items: [
-      // {
-      //   id: "eco-1",
-      //   type: "image",
-      //   src: "/galeria/eco-1.jpg",
-      //   caption: "Espiando a Gia en la eco",
-      // },
-      // {
-      //   id: "panza-1",
-      //   type: "video",
-      //   src: "/galeria/pataditas.mp4",
-      //   caption: "Haciéndose notar con sus pataditas",
-      // },
+      {
+        id: "gia-5d",
+        type: "image",
+        src: "/galeria/gia-5d.jpg",
+        caption: "",
+      },
+      {
+        id: "gia-perfil-2d",
+        type: "image",
+        src: "/galeria/gia-perfilv2-2d.jpg",
+        caption: "",
+      },
     ],
   },
   gifts: {
@@ -117,7 +117,7 @@ export interface ResolvedEventDetails {
 }
 
 export function resolveEventDetails(
-  config: EventConfig = eventConfig
+  config: EventConfig = eventConfig,
 ): ResolvedEventDetails {
   const isDateConfirmed = Boolean(config.schedule.exactDate);
   const isLocationConfirmed = Boolean(config.location.venueName);

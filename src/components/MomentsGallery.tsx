@@ -55,22 +55,24 @@ export function MomentsGallery({ gallery }: MomentsGalleryProps) {
                   controls
                   playsInline
                   preload="metadata"
-                  className="aspect-[4/5] w-full bg-ink/5 object-cover"
+                  className="aspect-square w-full bg-ink/5 object-cover"
                 />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={item.src}
-                  alt={item.caption}
+                  alt={item.caption || "Postal de Gia"}
                   loading="lazy"
-                  className="aspect-[4/5] w-full object-cover"
+                  className="aspect-square w-full object-cover"
                 />
               )}
             </div>
 
-            <figcaption className="mt-3.5 px-1 text-center font-serif text-lg italic leading-snug text-ink">
-              {item.caption}
-            </figcaption>
+            {item.caption ? (
+              <figcaption className="mt-3.5 px-1 text-center font-serif text-lg italic leading-snug text-ink">
+                {item.caption}
+              </figcaption>
+            ) : null}
           </figure>
         ))}
       </div>
