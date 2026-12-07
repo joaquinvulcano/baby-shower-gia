@@ -10,6 +10,11 @@ import {
   WaxSealMonogram,
 } from "@/components/BotanicalOrnament";
 
+interface UndoWindowEntry {
+  count: number;
+  remainingMs: number;
+}
+
 interface AnonymousGiftRegistryProps {
   babyName: string;
   parents: string;
@@ -18,6 +23,8 @@ interface AnonymousGiftRegistryProps {
   aliasHolder?: string;
   initialItems?: GiftRegistryItem[];
   initialMode?: "d1" | "preview";
+  undoWindowMs?: number;
+  tickIntervalMs?: number;
   onAdjustGift?: (
     giftId: string,
     delta: 1 | -1
@@ -45,18 +52,22 @@ export function AnonymousGiftRegistry({
   alias,
   aliasHolder,
   initialItems,
-  initialMode = "d1",
+  undoWindowMs = 30_000,
+  tickIntervalMs = 1_000,
   onAdjustGift = defaultAdjustGiftViaApi,
 }: AnonymousGiftRegistryProps) {
   const [items, setItems] = useState<GiftRegistryItem[]>(initialItems ?? []);
-  const [mode, setMode] = useState<"d1" | "preview">(initialMode);
   const [isLoading, setIsLoading] = useState<boolean>(!initialItems);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedAlias, setCopiedAlias] = useState(false);
+  const [undoByGiftId, setUndoByGiftId] = useState<
+    Record<string, UndoWindowEntry>
+  >({});
 
   const [reloadTick, setReloadTick] = useState(0);
+  const hasActiveUndo = Object.keys(undoByGiftId).length > 0;
 
   function triggerReload() {
     setIsLoading(true);
@@ -82,7 +93,6 @@ export function AnonymousGiftRegistry({
         if (!active) return;
         if (data.ok && Array.isArray(data.items)) {
           setItems(data.items);
-          if (data.mode) setMode(data.mode);
           setLoadError(null);
         } else {
           throw new Error("Invalid payload");
@@ -102,6 +112,27 @@ export function AnonymousGiftRegistry({
       active = false;
     };
   }, [initialItems, reloadTick]);
+
+  useEffect(() => {
+    if (!hasActiveUndo) return;
+
+    const timer = setInterval(() => {
+      setUndoByGiftId((prev) => {
+        const next: Record<string, UndoWindowEntry> = {};
+        for (const [id, entry] of Object.entries(prev)) {
+          const nextRemaining = entry.remainingMs - tickIntervalMs;
+          if (nextRemaining > 0 && entry.count > 0) {
+            next[id] = { ...entry, remainingMs: nextRemaining };
+          }
+        }
+        return next;
+      });
+    }, tickIntervalMs);
+
+    return () => {
+      clearInterval(timer);
+    };
+  }, [hasActiveUndo, tickIntervalMs]);
 
   const categories = Array.from(new Set(items.map((item) => item.category)));
   const availableIdeasCount = items.filter((item) => !item.claimed).length;
@@ -134,20 +165,49 @@ export function AnonymousGiftRegistry({
         if (!initialItems) {
           setReloadTick((n) => n + 1);
         }
-      } else if (typeof outcome.claimedCount === "number") {
-        setItems((curr) =>
-          curr.map((item) => {
-            if (item.id !== giftId) return item;
-            const nextMax = outcome.maxQuantity ?? item.maxQuantity;
-            const nextCount = outcome.claimedCount ?? item.claimedCount;
+      } else {
+        if (typeof outcome.claimedCount === "number") {
+          setItems((curr) =>
+            curr.map((item) => {
+              if (item.id !== giftId) return item;
+              const nextMax = outcome.maxQuantity ?? item.maxQuantity;
+              const nextCount = outcome.claimedCount ?? item.claimedCount;
+              return {
+                ...item,
+                maxQuantity: nextMax,
+                claimedCount: nextCount,
+                claimed: nextCount >= nextMax,
+              };
+            })
+          );
+        }
+
+        setUndoByGiftId((prev) => {
+          const existing = prev[giftId];
+          if (delta === 1) {
+            const activeCount =
+              existing && existing.remainingMs > 0 ? existing.count : 0;
             return {
-              ...item,
-              maxQuantity: nextMax,
-              claimedCount: nextCount,
-              claimed: nextCount >= nextMax,
+              ...prev,
+              [giftId]: {
+                count: activeCount + 1,
+                remainingMs: undoWindowMs,
+              },
             };
-          })
-        );
+          }
+
+          if (!existing) return prev;
+          const nextCount = existing.count - 1;
+          if (nextCount <= 0 || existing.remainingMs <= 0) {
+            const rest = { ...prev };
+            delete rest[giftId];
+            return rest;
+          }
+          return {
+            ...prev,
+            [giftId]: { ...existing, count: nextCount },
+          };
+        });
       }
     } catch {
       setItems(previousItems);
@@ -285,6 +345,14 @@ export function AnonymousGiftRegistry({
                         0,
                         item.maxQuantity - item.claimedCount
                       );
+                      const undoEntry = undoByGiftId[item.id];
+                      const remainingUndoSec =
+                        undoEntry &&
+                        undoEntry.count > 0 &&
+                        undoEntry.remainingMs > 0
+                          ? Math.max(1, Math.ceil(undoEntry.remainingMs / 1000))
+                          : 0;
+                      const canUndo = remainingUndoSec > 0;
 
                       return (
                         <li
@@ -347,7 +415,7 @@ export function AnonymousGiftRegistry({
                                   </button>
                                 )}
 
-                                {item.claimedCount > 0 ? (
+                                {canUndo && item.claimedCount > 0 ? (
                                   <button
                                     type="button"
                                     disabled={isRowBusy}
@@ -357,7 +425,7 @@ export function AnonymousGiftRegistry({
                                     }
                                     className="cursor-pointer text-xs text-ink-muted underline underline-offset-4 transition-colors hover:text-ink disabled:opacity-50"
                                   >
-                                    Restar 1
+                                    Deshacer ({remainingUndoSec}s)
                                   </button>
                                 ) : null}
                               </>
@@ -366,15 +434,19 @@ export function AnonymousGiftRegistry({
                                 <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-primary/55 px-3.5 py-1.5 text-xs font-medium text-ink-muted">
                                   ✓ Ya elegido
                                 </span>
-                                <button
-                                  type="button"
-                                  disabled={isRowBusy}
-                                  aria-label={`Desmarcar ${item.title}`}
-                                  onClick={() => void handleAdjust(item.id, -1)}
-                                  className="cursor-pointer text-xs text-ink-muted underline underline-offset-4 transition-colors hover:text-ink disabled:opacity-50"
-                                >
-                                  Desmarcar
-                                </button>
+                                {canUndo ? (
+                                  <button
+                                    type="button"
+                                    disabled={isRowBusy}
+                                    aria-label={`Desmarcar ${item.title}`}
+                                    onClick={() =>
+                                      void handleAdjust(item.id, -1)
+                                    }
+                                    className="cursor-pointer text-xs text-ink-muted underline underline-offset-4 transition-colors hover:text-ink disabled:opacity-50"
+                                  >
+                                    Deshacer ({remainingUndoSec}s)
+                                  </button>
+                                ) : null}
                               </>
                             ) : (
                               <button
@@ -399,8 +471,6 @@ export function AnonymousGiftRegistry({
             })}
           </div>
         )}
-
-        {mode === "preview" && !isLoading}
 
         <footer className="mt-14 pb-8 text-center">
           <BotanicalSprig className="mx-auto h-7 w-24 text-accent/80" />
