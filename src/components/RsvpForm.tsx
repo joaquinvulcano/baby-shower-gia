@@ -9,13 +9,19 @@ import {
 interface RsvpFormProps {
   babyName: string;
   parents: string;
+  rsvpDeadline: string;
   submitAction: (
     prevState: RsvpActionState,
     formData: FormData
   ) => Promise<RsvpActionState>;
 }
 
-export function RsvpForm({ babyName, parents, submitAction }: RsvpFormProps) {
+export function RsvpForm({
+  babyName,
+  parents,
+  rsvpDeadline,
+  submitAction,
+}: RsvpFormProps) {
   const [state, formAction, isPending] = useActionState(
     submitAction,
     initialRsvpState
@@ -87,9 +93,14 @@ export function RsvpForm({ babyName, parents, submitAction }: RsvpFormProps) {
         >
           {/* Left 7 columns: Attendance & Contact */}
           <div className="p-7 sm:p-10 lg:col-span-7">
-            <span className="text-xs font-medium uppercase tracking-[0.22em] text-ink-muted">
-              Tarjeta de confirmación
-            </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium uppercase tracking-[0.22em] text-ink-muted">
+                Tarjeta de confirmación
+              </span>
+              <span className="rounded-full border border-accent/45 bg-primary/55 px-3 py-1 text-[11px] font-medium text-ink">
+                Hasta el {rsvpDeadline.toLowerCase()}
+              </span>
+            </div>
             <h2
               id="rsvp-heading"
               className="mt-2 font-serif text-3xl font-medium text-ink sm:text-4xl"
@@ -97,8 +108,11 @@ export function RsvpForm({ babyName, parents, submitAction }: RsvpFormProps) {
               ¿Contamos con vos?
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              Confirmando ahora nos ayudás un montón a calcular cuántos vamos a
-              ser este domingo 7 de febrero y elegir el lugar ideal.
+              Por favor confirmanos tu asistencia antes del{" "}
+              <strong className="font-medium text-ink">
+                {rsvpDeadline.toLowerCase()}
+              </strong>{" "}
+              así organizamos todo con tiempo.
             </p>
 
             {/* Honeypot anti-spam */}

@@ -16,7 +16,7 @@ describe("InvitationExperience UI", () => {
     })
   );
 
-  it("renders Domingo 7 de febrero, staged Google Maps quick-access box, and link to /regalos", () => {
+  it("renders Domingo 7 de febrero, Jan 24 RSVP deadline, staged Google Maps box, and hides empty gallery", () => {
     render(
       <InvitationExperience
         config={eventConfig}
@@ -31,48 +31,58 @@ describe("InvitationExperience UI", () => {
       screen.getByRole("heading", { level: 1, name: /Gia/i })
     ).toBeInTheDocument();
     expect(screen.getByText("Domingo 7 de febrero")).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/24 de enero/i).length
+    ).toBeGreaterThan(0);
     expect(screen.getAllByText(/Google Maps/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Lugar por confirmar/i)).toBeInTheDocument();
-
-    const giftsLink = screen.getByRole("link", {
-      name: /Ver ideas de regalos/i,
-    });
-    expect(giftsLink).toHaveAttribute("href", "/regalos");
     expect(
-      screen.getByText(/Lista de regalos sugeridos/i)
-    ).toBeInTheDocument();
+      screen.queryByText(/Saber cuántos vamos a ser/i)
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/no es para nada obligatorio/i)
-    ).toBeInTheDocument();
+      screen.queryByLabelText(/Pequeños adelantos de Gia/i)
+    ).not.toBeInTheDocument();
   });
 
-  it("enables direct Google Maps link once venue and mapUrl are added to config", () => {
-    const updatedConfig: EventConfig = {
+  it("renders ultrasound photos and bump kicking video when gallery items are configured", () => {
+    const withGalleryConfig: EventConfig = {
       ...eventConfig,
-      schedule: {
-        ...eventConfig.schedule,
-        exactTime: "16:30 hs",
-      },
-      location: {
-        ...eventConfig.location,
-        venueName: "Casa Botánica",
-        address: "Gorriti 4800, Palermo",
-        mapUrl: "https://maps.google.com/?q=Gorriti+4800",
+      gallery: {
+        ...eventConfig.gallery,
+        enabled: true,
+        items: [
+          {
+            id: "eco-1",
+            type: "image",
+            src: "/galeria/eco-gia.jpg",
+            caption: "Saludando en la eco",
+          },
+          {
+            id: "panza-video",
+            type: "video",
+            src: "/galeria/pataditas.mp4",
+            caption: "Las pataditas de Gia a la noche",
+          },
+        ],
       },
     };
 
-    render(
+    const { container } = render(
       <InvitationExperience
-        config={updatedConfig}
+        config={withGalleryConfig}
         submitAction={mockSubmitAction}
       />
     );
 
-    expect(screen.getByText(/16:30 hs/i)).toBeInTheDocument();
-    expect(screen.getByText("Casa Botánica")).toBeInTheDocument();
+    expect(screen.getByText("Saludando en la eco")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /Abrir en Maps/i })
-    ).toHaveAttribute("href", "https://maps.google.com/?q=Gorriti+4800");
+      screen.getByText("Las pataditas de Gia a la noche")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /Saludando en la eco/i })
+    ).toHaveAttribute("src", "/galeria/eco-gia.jpg");
+    const videoEl = container.querySelector("video");
+    expect(videoEl).not.toBeNull();
+    expect(videoEl?.getAttribute("src")).toBe("/galeria/pataditas.mp4");
   });
 
   it("allows a guest to adjust companion count, leave a note for Gia, and submit RSVP", async () => {

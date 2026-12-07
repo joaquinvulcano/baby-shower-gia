@@ -1,0 +1,23 @@
+Cómo agregar fotos de las ecografías o videos de la panza:
+
+1. Copiá tus fotos (.jpg, .png, .webp) o videos cortos (.mp4, .mov — idealmente de menos de 20 MB para que carguen rápido en datos móviles) adentro de esta carpeta `public/galeria/`.
+   Por ejemplo:
+   - public/galeria/eco-1.jpg
+   - public/galeria/pataditas.mp4
+
+2. Abrí `src/config/event.ts`, buscá `gallery.items` y agregá un bloque por cada foto o video:
+
+   {
+     id: "eco-1",
+     type: "image",
+     src: "/galeria/eco-1.jpg",
+     caption: "Saludando en la eco",
+   },
+   {
+     id: "pataditas",
+     type: "video",
+     src: "/galeria/pataditas.mp4",
+     caption: "Gia haciéndose sentir a la noche",
+   },
+
+La sección "Pequeños adelantos de Gia" aparece sola en la invitación apenas haya al menos una foto o video cargado.

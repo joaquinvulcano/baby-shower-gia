@@ -10,6 +10,7 @@ import {
   WaxSealMonogram,
 } from "@/components/BotanicalOrnament";
 import { EventDetailsBento } from "@/components/EventDetailsBento";
+import { MomentsGallery } from "@/components/MomentsGallery";
 import { RsvpForm } from "@/components/RsvpForm";
 
 interface InvitationExperienceProps {
@@ -90,10 +91,14 @@ export function InvitationExperience({
       <div className="animate-reveal-delayed">
         <EventDetailsBento details={details} />
 
+        {/* Optional ultrasound & baby bump video gallery */}
+        <MomentsGallery gallery={config.gallery} />
+
         {/* Interactive RSVP & Gia keepsake capsule */}
         <RsvpForm
           babyName={config.babyName}
           parents={config.parents}
+          rsvpDeadline={details.rsvpDeadline}
           submitAction={submitAction}
         />
 

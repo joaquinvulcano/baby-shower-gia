@@ -1,72 +1,96 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   fetchGiftRegistry,
-  toggleAnonymousGiftClaim,
-  resetLocalGiftClaimsForTests,
+  adjustAnonymousGiftClaim,
+  resetGiftCacheAndPreviewForTests,
 } from "@/lib/gifts";
 
-describe("Anonymous Gift Registry (fetchGiftRegistry & toggleAnonymousGiftClaim)", () => {
+describe("Multi-slot Anonymous Gift Registry & Concurrency Cache", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    resetLocalGiftClaimsForTests();
+    resetGiftCacheAndPreviewForTests();
   });
 
-  it("returns starter gift ideas in local preview mode and toggles claim anonymously", async () => {
+  it("supports multi-quantity items (like diapers) up to maxQuantity in preview mode", async () => {
     const initial = await fetchGiftRegistry({ webhookUrl: "" });
-    expect(initial.items.length).toBeGreaterThan(0);
-    expect(initial.mode).toBe("preview");
+    const diapers = initial.items.find((item) => item.id === "panales-m");
 
-    const targetId = initial.items[0].id;
-    expect(initial.items[0].claimed).toBe(false);
+    expect(diapers).toBeDefined();
+    expect(diapers!.maxQuantity).toBeGreaterThan(1);
+    expect(diapers!.claimedCount).toBe(0);
+    expect(diapers!.claimed).toBe(false);
 
-    const claimResult = await toggleAnonymousGiftClaim(targetId, true, {
+    // First guest claims 1 pack of diapers
+    const firstClaim = await adjustAnonymousGiftClaim("panales-m", 1, {
       webhookUrl: "",
       isProduction: false,
     });
-    expect(claimResult.ok).toBe(true);
+    expect(firstClaim.ok).toBe(true);
 
-    const afterClaim = await fetchGiftRegistry({ webhookUrl: "" });
-    const updatedItem = afterClaim.items.find((item) => item.id === targetId);
-    expect(updatedItem?.claimed).toBe(true);
+    const afterOne = await fetchGiftRegistry({ webhookUrl: "" });
+    const updatedDiapers = afterOne.items.find((i) => i.id === "panales-m")!;
+    expect(updatedDiapers.claimedCount).toBe(1);
+    expect(updatedDiapers.claimed).toBe(false); // Still slots left!
   });
 
-  it("fetches live gift statuses from Google Sheets webhook when configured", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
+  it("coalesces concurrent GET requests and serves from fast TTL cache to protect Google Sheets", async () => {
+    let resolveUpstream!: (val: unknown) => void;
+    const fetchMock = vi.fn().mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveUpstream = resolve;
+        })
+    );
+
+    // Simulate 10 guests opening /regalos at the exact same instant
+    const concurrentReads = Array.from({ length: 10 }, () =>
+      fetchGiftRegistry({
+        webhookUrl: "https://script.google.com/macros/s/abc/exec",
+        webhookSecret: "gia-secret",
+        fetchImpl: fetchMock as unknown as typeof fetch,
+      })
+    );
+
+    resolveUpstream({
       ok: true,
       json: async () => ({
         ok: true,
         items: [
           {
-            id: "gift-1",
-            category: "Paseo y descanso",
-            title: "Manta de algodón pima",
-            note: "Tonos neutros o rosita viejo",
-            claimed: true,
+            id: "panales-m",
+            category: "Siempre vienen bien",
+            title: "Pañales talle P o M",
+            maxQuantity: 5,
+            claimedCount: 2,
           },
         ],
       }),
     });
 
-    const registry = await fetchGiftRegistry({
+    const results = await Promise.all(concurrentReads);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(results[0].items[0].claimedCount).toBe(2);
+    expect(results[0].items[0].maxQuantity).toBe(5);
+    expect(results[0].items[0].claimed).toBe(false);
+
+    // Subsequent read within TTL hits memory cache (still 1 upstream fetch total)
+    const cachedRead = await fetchGiftRegistry({
       webhookUrl: "https://script.google.com/macros/s/abc/exec",
       webhookSecret: "gia-secret",
       fetchImpl: fetchMock as unknown as typeof fetch,
     });
-
-    expect(registry.mode).toBe("sheets");
-    expect(registry.items).toHaveLength(1);
-    expect(registry.items[0].claimed).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(String(fetchMock.mock.calls[0][0])).toContain("action=gifts");
+    expect(cachedRead.items[0].claimedCount).toBe(2);
   });
 
-  it("sends anonymous claim payload without any guest identity fields to Google Sheets", async () => {
+  it("sends anonymous delta (+1 / -1) without identity fields and invalidates cache on write", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      text: async () => JSON.stringify({ ok: true }),
+      text: async () =>
+        JSON.stringify({ ok: true, claimedCount: 3, maxQuantity: 5 }),
     });
 
-    const outcome = await toggleAnonymousGiftClaim("gift-1", true, {
+    const outcome = await adjustAnonymousGiftClaim("panales-m", 1, {
       webhookUrl: "https://script.google.com/macros/s/abc/exec",
       webhookSecret: "gia-secret",
       isProduction: true,
@@ -77,10 +101,10 @@ describe("Anonymous Gift Registry (fetchGiftRegistry & toggleAnonymousGiftClaim)
     const [, init] = fetchMock.mock.calls[0];
     const body = JSON.parse(init.body);
     expect(body).toEqual({
-      action: "toggle_gift",
+      action: "adjust_gift",
       secret: "gia-secret",
-      giftId: "gift-1",
-      claimed: true,
+      giftId: "panales-m",
+      delta: 1,
     });
     expect(body.name).toBeUndefined();
     expect(body.email).toBeUndefined();

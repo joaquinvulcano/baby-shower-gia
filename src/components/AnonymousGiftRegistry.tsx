@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import type { GiftRegistryItem } from "@/config/gifts";
-import type { ToggleGiftOutcome } from "@/lib/gifts";
+import type { AdjustGiftOutcome } from "@/lib/gifts";
 import {
   BotanicalSprig,
   HairlineDivider,
@@ -16,9 +16,26 @@ interface AnonymousGiftRegistryProps {
   subtitle: string;
   alias?: string;
   aliasHolder?: string;
-  initialItems: GiftRegistryItem[];
-  mode: "sheets" | "preview";
-  onToggleGift: (giftId: string, claimed: boolean) => Promise<ToggleGiftOutcome>;
+  initialItems?: GiftRegistryItem[];
+  initialMode?: "sheets" | "preview";
+  onAdjustGift?: (
+    giftId: string,
+    delta: 1 | -1
+  ) => Promise<AdjustGiftOutcome>;
+}
+
+async function defaultAdjustGiftViaApi(
+  giftId: string,
+  delta: 1 | -1
+): Promise<AdjustGiftOutcome> {
+  const response = await fetch("/api/gifts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ giftId, delta }),
+  });
+
+  const data = (await response.json()) as AdjustGiftOutcome;
+  return data;
 }
 
 export function AnonymousGiftRegistry({
@@ -28,38 +45,116 @@ export function AnonymousGiftRegistry({
   alias,
   aliasHolder,
   initialItems,
-  mode,
-  onToggleGift,
+  initialMode = "sheets",
+  onAdjustGift = defaultAdjustGiftViaApi,
 }: AnonymousGiftRegistryProps) {
-  const [items, setItems] = useState<GiftRegistryItem[]>(initialItems);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [items, setItems] = useState<GiftRegistryItem[]>(initialItems ?? []);
+  const [mode, setMode] = useState<"sheets" | "preview">(initialMode);
+  const [isLoading, setIsLoading] = useState<boolean>(!initialItems);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedAlias, setCopiedAlias] = useState(false);
-  const [isPending, startTransition] = useTransition();
+
+  const [reloadTick, setReloadTick] = useState(0);
+
+  function triggerReload() {
+    setIsLoading(true);
+    setLoadError(null);
+    setReloadTick((n) => n + 1);
+  }
+
+  useEffect(() => {
+    if (initialItems) return;
+
+    let active = true;
+
+    fetch("/api/gifts", { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("HTTP error");
+        return (await res.json()) as {
+          ok?: boolean;
+          mode?: "sheets" | "preview";
+          items?: GiftRegistryItem[];
+        };
+      })
+      .then((data) => {
+        if (!active) return;
+        if (data.ok && Array.isArray(data.items)) {
+          setItems(data.items);
+          if (data.mode) setMode(data.mode);
+          setLoadError(null);
+        } else {
+          throw new Error("Invalid payload");
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setLoadError(
+          "No pudimos cargar la lista en este momento. Tocá reintentar en unos segundos."
+        );
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [initialItems, reloadTick]);
 
   const categories = Array.from(new Set(items.map((item) => item.category)));
-  const availableCount = items.filter((item) => !item.claimed).length;
+  const availableIdeasCount = items.filter((item) => !item.claimed).length;
 
-  function handleToggle(giftId: string, nextClaimed: boolean) {
+  async function handleAdjust(giftId: string, delta: 1 | -1) {
     setErrorMsg(null);
-    setActiveId(giftId);
+    setBusyId(giftId);
 
     const previousItems = items;
     setItems((curr) =>
-      curr.map((item) =>
-        item.id === giftId ? { ...item, claimed: nextClaimed } : item
-      )
+      curr.map((item) => {
+        if (item.id !== giftId) return item;
+        const nextCount = Math.max(
+          0,
+          Math.min(item.maxQuantity, item.claimedCount + delta)
+        );
+        return {
+          ...item,
+          claimedCount: nextCount,
+          claimed: nextCount >= item.maxQuantity,
+        };
+      })
     );
 
-    startTransition(async () => {
-      const outcome = await onToggleGift(giftId, nextClaimed);
-      setActiveId(null);
-
+    try {
+      const outcome = await onAdjustGift(giftId, delta);
       if (!outcome.ok) {
         setItems(previousItems);
         setErrorMsg(outcome.error);
+        if (!initialItems) {
+          setReloadTick((n) => n + 1);
+        }
+      } else if (typeof outcome.claimedCount === "number") {
+        setItems((curr) =>
+          curr.map((item) => {
+            if (item.id !== giftId) return item;
+            const nextMax = outcome.maxQuantity ?? item.maxQuantity;
+            const nextCount = outcome.claimedCount ?? item.claimedCount;
+            return {
+              ...item,
+              maxQuantity: nextMax,
+              claimedCount: nextCount,
+              claimed: nextCount >= nextMax,
+            };
+          })
+        );
       }
-    });
+    } catch {
+      setItems(previousItems);
+      setErrorMsg("Error de conexión al guardar. Intentá otra vez.");
+    } finally {
+      setBusyId(null);
+    }
   }
 
   async function handleCopyAlias() {
@@ -128,10 +223,13 @@ export function AnonymousGiftRegistry({
             <HairlineDivider />
 
             <p className="text-xs uppercase tracking-[0.2em] text-ink-muted">
-              {availableCount}{" "}
-              {availableCount === 1
-                ? "idea disponible para elegir"
-                : "ideas disponibles para elegir"}
+              {isLoading
+                ? "Consultando lista actualizada..."
+                : `${availableIdeasCount} ${
+                    availableIdeasCount === 1
+                      ? "opción disponible para elegir"
+                      : "opciones disponibles para elegir"
+                  }`}
             </p>
           </div>
         </section>
@@ -145,99 +243,167 @@ export function AnonymousGiftRegistry({
           </p>
         ) : null}
 
-        {/* Grouped anonymous checklist */}
-        <div className="animate-reveal-delayed mt-8 space-y-8">
-          {categories.map((category) => {
-            const categoryItems = items.filter(
-              (item) => item.category === category
-            );
+        {isLoading ? (
+          <div className="mt-8 rounded-3xl border border-subtle bg-surface/90 p-12 text-center">
+            <p className="font-serif text-2xl italic text-ink-muted">
+              Cargando las ideas para {babyName}...
+            </p>
+          </div>
+        ) : loadError ? (
+          <div className="mt-8 rounded-3xl border border-subtle bg-surface/90 p-10 text-center">
+            <p className="text-sm text-ink-muted">{loadError}</p>
+            <button
+              type="button"
+              onClick={triggerReload}
+              className="mt-4 cursor-pointer rounded-full border border-accent bg-primary px-5 py-2 text-xs font-medium uppercase tracking-[0.16em] text-ink hover:bg-primary-strong"
+            >
+              Reintentar
+            </button>
+          </div>
+        ) : (
+          <div className="animate-reveal-delayed mt-8 space-y-8">
+            {categories.map((category) => {
+              const categoryItems = items.filter(
+                (item) => item.category === category
+              );
 
-            return (
-              <section
-                key={category}
-                aria-label={category}
-                className="rounded-3xl border border-subtle bg-surface/95 p-6 shadow-[0_18px_40px_-30px_rgba(67,52,43,0.18)] sm:p-8"
-              >
-                <h2 className="font-serif text-2xl italic font-medium text-ink sm:text-3xl">
-                  {category}
-                </h2>
+              return (
+                <section
+                  key={category}
+                  aria-label={category}
+                  className="rounded-3xl border border-subtle bg-surface/95 p-6 shadow-[0_18px_40px_-30px_rgba(67,52,43,0.18)] sm:p-8"
+                >
+                  <h2 className="font-serif text-2xl italic font-medium text-ink sm:text-3xl">
+                    {category}
+                  </h2>
 
-                <ul className="mt-4 divide-y divide-subtle">
-                  {categoryItems.map((item) => {
-                    const isRowBusy = isPending && activeId === item.id;
+                  <ul className="mt-4 divide-y divide-subtle">
+                    {categoryItems.map((item) => {
+                      const isRowBusy = busyId === item.id;
+                      const isMultiSlot = item.maxQuantity > 1;
+                      const remaining = Math.max(
+                        0,
+                        item.maxQuantity - item.claimedCount
+                      );
 
-                    return (
-                      <li
-                        key={item.id}
-                        className="flex flex-col justify-between gap-4 py-4 first:pt-2 last:pb-1 sm:flex-row sm:items-center"
-                      >
-                        <div className="pr-2">
-                          <p
-                            className={`text-base font-medium transition-colors ${
-                              item.claimed
-                                ? "line-through text-ink-muted/65"
-                                : "text-ink"
-                            }`}
-                          >
-                            {item.title}
-                          </p>
-                          {item.note ? (
-                            <p
-                              className={`mt-0.5 text-xs ${
-                                item.claimed
-                                  ? "text-ink-muted/50"
-                                  : "text-ink-muted"
-                              }`}
-                            >
-                              {item.note}
-                            </p>
-                          ) : null}
-                        </div>
+                      return (
+                        <li
+                          key={item.id}
+                          className="flex flex-col justify-between gap-4 py-4 first:pt-2 last:pb-1 sm:flex-row sm:items-center"
+                        >
+                          <div className="pr-2">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              <p
+                                className={`text-base font-medium transition-colors ${
+                                  item.claimed
+                                    ? "line-through text-ink-muted/65"
+                                    : "text-ink"
+                                }`}
+                              >
+                                {item.title}
+                              </p>
 
-                        <div className="flex shrink-0 items-center gap-3">
-                          {item.claimed ? (
-                            <>
-                              <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-primary/55 px-3.5 py-1.5 text-xs font-medium text-ink-muted">
-                                ✓ Ya elegido
-                              </span>
+                              {isMultiSlot && !item.claimed ? (
+                                <span className="rounded-full border border-accent/40 bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
+                                  {remaining === 1
+                                    ? `Queda 1 de ${item.maxQuantity}`
+                                    : `Quedan ${remaining} de ${item.maxQuantity}`}
+                                </span>
+                              ) : null}
+                            </div>
+
+                            {item.note ? (
+                              <p
+                                className={`mt-0.5 text-xs ${
+                                  item.claimed
+                                    ? "text-ink-muted/50"
+                                    : "text-ink-muted"
+                                }`}
+                              >
+                                {item.note}
+                              </p>
+                            ) : null}
+                          </div>
+
+                          <div className="flex shrink-0 flex-wrap items-center gap-3">
+                            {isMultiSlot ? (
+                              <>
+                                {item.claimed ? (
+                                  <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-primary/55 px-3.5 py-1.5 text-xs font-medium text-ink-muted">
+                                    ✓ Completado ({item.claimedCount}/
+                                    {item.maxQuantity})
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={isRowBusy}
+                                    aria-label={`Sumar 1 para ${item.title}`}
+                                    onClick={() => void handleAdjust(item.id, 1)}
+                                    className="cursor-pointer rounded-full border border-accent/65 bg-primary px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-ink transition-all hover:bg-primary-strong disabled:opacity-50"
+                                  >
+                                    {isRowBusy
+                                      ? "Guardando..."
+                                      : "Sumar 1 (regalo yo)"}
+                                  </button>
+                                )}
+
+                                {item.claimedCount > 0 ? (
+                                  <button
+                                    type="button"
+                                    disabled={isRowBusy}
+                                    aria-label={`Restar 1 de ${item.title}`}
+                                    onClick={() =>
+                                      void handleAdjust(item.id, -1)
+                                    }
+                                    className="cursor-pointer text-xs text-ink-muted underline underline-offset-4 transition-colors hover:text-ink disabled:opacity-50"
+                                  >
+                                    Restar 1
+                                  </button>
+                                ) : null}
+                              </>
+                            ) : item.claimed ? (
+                              <>
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-primary/55 px-3.5 py-1.5 text-xs font-medium text-ink-muted">
+                                  ✓ Ya elegido
+                                </span>
+                                <button
+                                  type="button"
+                                  disabled={isRowBusy}
+                                  aria-label={`Desmarcar ${item.title}`}
+                                  onClick={() => void handleAdjust(item.id, -1)}
+                                  className="cursor-pointer text-xs text-ink-muted underline underline-offset-4 transition-colors hover:text-ink disabled:opacity-50"
+                                >
+                                  Desmarcar
+                                </button>
+                              </>
+                            ) : (
                               <button
                                 type="button"
                                 disabled={isRowBusy}
-                                aria-label={`Desmarcar ${item.title}`}
-                                onClick={() => handleToggle(item.id, false)}
-                                className="cursor-pointer text-xs text-ink-muted underline underline-offset-4 transition-colors hover:text-ink disabled:opacity-50"
+                                aria-label={`Ya lo compré / lo regalo yo: ${item.title}`}
+                                onClick={() => void handleAdjust(item.id, 1)}
+                                className="cursor-pointer rounded-full border border-accent/65 bg-primary px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-ink transition-all hover:bg-primary-strong disabled:opacity-50"
                               >
-                                Desmarcar
+                                {isRowBusy
+                                  ? "Marcando..."
+                                  : "Lo regalo yo (tachar)"}
                               </button>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={isRowBusy}
-                              aria-label={`Ya lo compré / lo regalo yo: ${item.title}`}
-                              onClick={() => handleToggle(item.id, true)}
-                              className="cursor-pointer rounded-full border border-accent/65 bg-primary px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-ink transition-all hover:bg-primary-strong disabled:opacity-50"
-                            >
-                              {isRowBusy
-                                ? "Marcando..."
-                                : "Lo regalo yo (tachar)"}
-                            </button>
-                          )}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+        )}
 
-        {mode === "preview" ? (
+        {mode === "preview" && !isLoading ? (
           <p className="mt-6 text-center text-xs text-ink-muted">
-            Modo vista previa local activo · Al conectar Google Sheets los
-            regalos tachados se sincronizan en vivo para todos los invitados de
-            forma anónima.
+            Modo vista previa local activo · Conectá SHEETS_WEBHOOK_URL para
+            sincronizar en vivo con Google Sheets.
           </p>
         ) : null}
 

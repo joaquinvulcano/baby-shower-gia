@@ -6,23 +6,26 @@ import {
 } from "@/config/event";
 
 describe("eventConfig & resolveEventDetails", () => {
-  it("exposes Gia, Julieta & Joaquín, and confirmed date Domingo 7 de febrero by default", () => {
+  it("exposes Gia, Julieta & Joaquín, Feb 7 event date, Jan 24 RSVP deadline, and clean copy", () => {
     expect(eventConfig.babyName).toBe("Gia");
     expect(eventConfig.parents).toBe("Julieta & Joaquín");
+    expect(eventConfig.schedule.rsvpDeadline).toBe("Domingo 24 de enero");
 
     const resolved = resolveEventDetails(eventConfig);
     expect(resolved.isDateConfirmed).toBe(true);
     expect(resolved.dateHeadline).toBe("Domingo 7 de febrero");
+    expect(resolved.rsvpDeadline).toBe("Domingo 24 de enero");
     expect(resolved.isLocationConfirmed).toBe(false);
     expect(resolved.locationHeadline).toContain("confirmar");
 
     const letterCopy = eventConfig.welcomeLetter.join(" ");
+    expect(letterCopy).not.toMatch(/un rato/i);
     expect(letterCopy).toMatch(/domingo 7 de febrero/i);
-    expect(letterCopy).not.toMatch(/Ya tenemos fecha/i);
-    expect(letterCopy).not.toMatch(/definiendo el lugar/i);
+
+    expect(resolved.locationNote).not.toMatch(/Saber cuántos vamos a ser/i);
   });
 
-  it("activates Google Maps quick access as soon as mapUrl is provided", () => {
+  it("activates Google Maps quick access as soon as venue and mapUrl are provided", () => {
     const withMapOnly: EventConfig = {
       ...eventConfig,
       location: {
